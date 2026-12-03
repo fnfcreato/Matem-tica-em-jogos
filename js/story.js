@@ -360,7 +360,7 @@
     const delta={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];
     if(delta){e.preventDefault();demo.camera(...delta);paint();}
   });
-  Nexo.lettering($('brand-n'),'NEXO');Nexo.lettering($('brand-a'),'ARCADE');
+
   Nexo.art.guide($('portrait').getContext('2d'),1,1,2);
   ui.inputs();frame.paused=Nexo.reduced;
   frame.update=(dt,step)=>{ui.type(dt,step);demo?.tick(dt,step);Nexo.battle.tick(dt);};

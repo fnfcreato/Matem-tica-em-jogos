@@ -1,4 +1,6 @@
-# Nexo Arcade
+# Matemática em Jogos
+
+Explore como a probabilidade aparece no UNO, como a busca ajuda a analisar jogadas no xadrez e como os giros mudam a posição das peças do cubo mágico.
 
 Abra **index.html** em um navegador com JavaScript moderno. Os arquivos podem ficar em uma pasta local ou em um pendrive. O jogo carrega por `file://` e funciona offline. O primeiro clique ou toque habilita o áudio procedural.
 
