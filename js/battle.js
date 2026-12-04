@@ -16,7 +16,12 @@ Nexo.battle=(()=>{
   ];
   function question(sector,round){
     const n=R(2,Math.min(9,4+round)),[t,a]=gens[sector](n)[R(0,2)];
-    return {t:t+' = ?',a};
+    const offsets=[-2,-1,1,2];
+    const first=offsets.splice(R(0,3),1)[0];
+    const choices=[a+first,a+offsets[R(0,2)]];
+    choices.splice(R(0,2),0,a);
+    if(R(0,1))choices.reverse();
+    return {t:t+' = ?',a,choices};
   }
   const startAsk=(q,cb)=>{ask={q,t:0,cb};};
   function submit(v){

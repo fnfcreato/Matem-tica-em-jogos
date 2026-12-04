@@ -5,10 +5,10 @@
   <meta name="description" content="Explore a matemática do xadrez, do UNO e do cubo mágico em desafios interativos.">
   <meta name="theme-color" content="#101318"><title>Matemática em Jogos · Câmara dos Portais</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236ee5b2' d='M6 2h4v4h4v4h-4v4H6v-4H2V6h4z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=feira-2">
+  <link rel="stylesheet" href="css/style.css?v=mouse-1">
   <script defer src="js/core.js?v=feira-2"></script><script defer src="js/ui.js"></script><script defer src="js/audio.js"></script>
   <script defer src="js/lettering.js"></script><script defer src="js/art.js"></script><script defer src="js/cube.js"></script>
-  <script defer src="js/chess.js"></script><script defer src="js/uno.js"></script><script defer src="js/battle.js?v=feira-2"></script><script defer src="js/story.js?v=feira-2"></script>
+  <script defer src="js/chess.js"></script><script defer src="js/uno.js"></script><script defer src="js/battle.js?v=mouse-1"></script><script defer src="js/story.js?v=mouse-1"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,7 +29,6 @@
   <span class="brand-name">Matemática em Jogos</span>
  </div>
  <div class="top-actions">
-  <span class="slide-keys"><kbd>←</kbd><kbd>→</kbd> passos da aula</span>
   <button id="present" class="quiet" aria-pressed="false"><svg class="icon"><use href="#i-screen"/></svg><span>Apresentação</span></button>
   <span class="divider"></span>
   <details id="sound-menu"><summary class="quiet" aria-label="Configurações de som"><svg class="icon"><use id="sound-icon" href="#i-volume"/></svg>Som</summary>
@@ -40,7 +39,7 @@
     <p id="sound-status" role="status">O som começa ao interagir com o jogo.</p>
    </div>
   </details>
-  <button id="full" class="square" aria-label="Tela cheia (F)" title="Tela cheia (F)"><svg class="icon"><use href="#i-full"/></svg></button>
+  <button id="full" class="square" aria-label="Tela cheia" title="Tela cheia"><svg class="icon"><use href="#i-full"/></svg></button>
  </div>
 </div></header>
 <main class="shell">
@@ -68,9 +67,9 @@
    </section>
    <section class="controls"><div class="section-label"><svg class="icon"><use href="#i-pad"/></svg><h2>Controles</h2></div>
     <div class="keyline"><span>Mover o coração</span><span><kbd>mouse</kbd></span></div>
-    <div class="keyline"><span>Enviar a conta</span><kbd>Enter</kbd></div>
-    <div class="keyline"><span>Tela cheia</span><kbd>F</kbd></div>
-    <div id="present-guide" hidden class="keyline"><span>Passos da aula</span><span><kbd>←</kbd><kbd>→</kbd></span></div>
+    <div class="keyline"><span>Responder à conta</span><span>Clique no número</span></div>
+    <div class="keyline"><span>Tela cheia</span><span>No primeiro clique</span></div>
+    <div id="present-guide" hidden class="keyline"><span>Passos da aula</span><span>Clique nas setas do console</span></div>
    </section>
    <div class="save-note"><svg class="icon"><use href="#i-save"/></svg><span id="save-note">Progresso salvo neste dispositivo</span></div>
   </aside>

@@ -45,7 +45,7 @@
     }
   ];
   const ctx=$('game').getContext('2d'),presentButton=$('present');
-  let demo=null,interactive=null,question=false,feedback='',afterFeedback=null,present=false,returnBattle=false,review=0,mainAction=null,fight=null,asking=null;
+  let demo=null,interactive=null,feedback='',afterFeedback=null,present=false,returnBattle=false,review=0,mainAction=null,fight=null,asking=null;
   let renderedScene='';
   const current=()=>sectorData[state.sector];
   const tabMax=()=>models[state.sector].tabs.length-1;
@@ -80,8 +80,8 @@
     if(state.phase==='demo'&&waitingStep){
       pointTo($('step'),'A animação está pausada. Clique no passo para ver a mudança.',$('step').closest('.transport'));return;
     }
-    if(question||state.phase==='final'){
-      pointTo($('encounter').querySelector('.options'),question?'Leia a pergunta no quadro e clique na resposta que escolher.':'Escolha um jogo no quadro para consultar suas fórmulas.',bar);return;
+    if(asking||state.phase==='final'){
+      pointTo($('encounter').querySelector('.options'),asking?'Clique no resultado antes que o tempo acabe.':'Escolha um jogo no quadro para consultar suas fórmulas.',bar);return;
     }
     const hints={
       intro:'Comece aqui. Clique em “Iniciar jornada” para abrir a primeira porta.',
@@ -89,7 +89,7 @@
       hook:'Leia a pergunta do guardião e abra a explicação.',
       lesson:'Abra o laboratório para experimentar essa ideia.',
       demo:'Continue explorando ou use o botão destacado para seguir.',
-      battle:asking?'Digite o resultado e aperte Enter antes que o tempo acabe.':feedback?'Aguarde um instante ou clique em “Continuar”.':'Clique em “Atacar” e resolva a conta em 5 segundos.',
+      battle:feedback?'Aguarde um instante ou clique em “Continuar”.':'Clique em “Atacar” e resolva a conta em 5 segundos.',
       summary:'Leia o cartão e use o botão destacado para seguir a jornada.'
     };
     pointTo(primaryButton,hints[state.phase],bar);
@@ -119,7 +119,7 @@
     state.sector=i;state.tab=0;returnBattle=false;go('lesson');
   }
   function go(phase){
-    Nexo.battle.cancel();state.phase=phase;question=false;asking=null;feedback='';afterFeedback=null;
+    Nexo.battle.cancel();state.phase=phase;asking=null;feedback='';afterFeedback=null;
     render();persist();
   }
   function primary(label,fn){
@@ -199,14 +199,13 @@
       panel(title,[feedback]);speak(guardians[s],fight.ehp<=0?'Você venceu esta batalha!':'Prepare o mouse!');
       primary('Continuar',()=>B.skip());
     }else if(asking){
-      const p=panel((asking.kind==='atk'?'Ataque':'Cura')+' · responda em '+B.TIME+' s',[asking.q.t]);
-      const inp=document.createElement('input'),m=document.createElement('div'),f=document.createElement('i');
-      inp.id='ans';inp.inputMode='numeric';inp.autocomplete='off';inp.setAttribute('aria-label','Sua resposta');
-      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();B.submit(inp.value);}};
-      f.id='ask-fill';f.style.width='100%';m.className='meter';m.append(f);p.append(inp,m);
-      speak(guardians[s],'Rápido! Digite o resultado e aperte Enter.');
-      primary('Responder',()=>B.submit(inp.value));
-      setTimeout(()=>inp.focus(),0);
+      const {kind,q}=asking;
+      const choices=q.choices.map(value=>[String(value),()=>B.submit(value)]);
+      const p=panel((kind==='atk'?'Ataque':'Cura')+' · '+B.TIME+' s',[q.t],choices);
+      p.querySelector('.options').classList.add('answers');
+      const meter=document.createElement('div'),fill=document.createElement('i');
+      fill.id='ask-fill';meter.className='meter';meter.append(fill);p.append(meter);
+      speak(guardians[s],'Qual é o resultado? Clique em um dos três números.');
     }else{
       const p=panel(title,['Seu HP: '+fight.hp+' / '+B.MAXHP]),m=document.createElement('div'),f=document.createElement('i');
       f.style.width=(100*fight.ehp/fight.mhp)+'%';m.className='meter';m.append(f);p.append(m);
@@ -261,7 +260,7 @@
     ][s]);return;}
     const early=['intro','hub'].includes(state.phase);
     ui.modal(early?'Como atravessar as portas?':'Por quê? · '+names[state.phase==='final'?review:s],early?
-      ['Os símbolos nas portas indicam cubo, xadrez e cartas. Lume acompanha você pelos três setores.','Em cada laboratório, altere as escolhas e observe o resultado. Use pausa, passo e velocidade na base do console.','Responda aos desafios para entender o guardião. Com a barra cheia, escolha Poupar e recolha o cartão de fórmulas.']:
+      ['Os símbolos nas portas indicam cubo, xadrez e cartas. Lume acompanha você pelos três setores.','Em cada laboratório, altere as escolhas e observe o resultado. Use pausa, passo e velocidade na base do console.','Clique no resultado para atacar o guardião e mova o mouse para desviar. Ao vencer, você ganha o cartão de fórmulas.']:
       state.phase==='demo'?demo.why:state.phase==='final'?sectorData[review].extra:['battle','summary'].includes(state.phase)?d.extra:d.why);
   }
   function paintLesson(){
@@ -354,6 +353,15 @@
     const ready=await result;clearTimeout(pending);
     if(!state.muted)audioStatus.textContent=ready?'Três notas em sequência. Se houver silêncio, confira o volume da aba e do aparelho.':'O áudio não iniciou. Confira a permissão de som da aba e tente outra vez.';
   };
+  document.addEventListener('click',event=>{
+    if(event.isTrusted && document.fullscreenEnabled && !document.fullscreenElement && !event.target.closest('#full')){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  },{once:true,capture:true});
+  document.addEventListener('fullscreenchange',()=>{
+    const label=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';
+    $('full').title=label;$('full').setAttribute('aria-label',label);
+  });
   $('full').onclick=full;$('why').onclick=why;
   presentButton.onclick=()=>{
     present=!present;document.body.classList.toggle('presentation',present);presentButton.setAttribute('aria-pressed',String(present));

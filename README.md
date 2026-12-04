@@ -4,18 +4,18 @@ Explore como a probabilidade aparece no UNO, como a busca ajuda a analisar jogad
 
 Abra **index.html** em um navegador com JavaScript moderno. Os arquivos podem ficar em uma pasta local ou em um pendrive. O jogo carrega por `file://` e funciona offline. O primeiro clique ou toque habilita o áudio procedural.
 
-Lume recebe a turma em uma caverna com três portas. Cada guardião propõe uma pergunta, apresenta um modelo visual e abre um laboratório. Na batalha (estilo Undertale), clique em **Atacar** e resolva a conta em 5 segundos: quanto mais rápido, maior o dano. Depois o guardião ataca e você desvia com o coração preso ao mouse. Ao zerar os PV do guardião, você recebe o cartão de fórmulas e abre o próximo setor.
+Lume recebe a turma em uma caverna com três portas. Cada guardião propõe uma pergunta, apresenta um modelo visual e abre um laboratório. Na batalha (estilo Undertale), clique em **Atacar** e clique em um dos três resultados em até 5 segundos; quanto mais rápido, maior o dano. Depois o guardião ataca e você desvia com o coração preso ao mouse. Ao zerar os PV do guardião, você recebe o cartão de fórmulas e abre o próximo setor.
 
 ## Controles
 
 | Ação | Comando |
 | --- | --- |
 | Mover o coração na arena | Mouse (ou o dedo na tela). O coração fica preso ao cursor dentro da moldura. |
-| Acionar uma opção | Clique, toque ou Tab e Enter. Enter na página aciona o comando principal. |
+| Acionar uma opção | Clique no botão. O primeiro clique também solicita tela cheia. |
 | Inspecionar o cubo | Arraste no desenho para girar a câmera ou focalize-o com Tab e use as setas no modo história. Use os botões de face para transformar o estado. |
 | Controlar uma animação | Na base do console, pause, avance um passo ou alterne entre 0,5×, 1×, 2× e 4×. |
 | Ler o raciocínio | **Por quê?** abre a explicação do experimento corrente e suspende o relógio. Escape fecha o caderno. |
-| Apresentar | Ative **Apresentação** no cabeçalho. Use ← e → para percorrer as etapas. F alterna a tela cheia. |
+| Apresentar | Ative **Apresentação** no cabeçalho. Clique nas setas do console para percorrer as etapas. O botão de tela cheia fica ao lado de Som. |
 | Conduzir a aula sem esquiva | Em apresentação, **Pular batalha** ou → no encontro leva ao cartão-resumo. |
 | Jogar sem perder HP | Marque **Sem dano** para não levar dano na esquiva. |
 | Encontrar o próximo clique | Leia a faixa dourada e siga a seta junto ao controle. Nos laboratórios, experimente a ação indicada e depois avance pelo botão destacado. |

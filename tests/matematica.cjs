@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
+global.document={getElementById:()=>({classList:{add(){},remove(){}}})};
+global.addEventListener=()=>{};
 for(const file of ['core','cube','chess','uno','battle'])require('../js/'+file+'.js');
 const {cube,chess,uno}=Nexo;
 assert.equal(cube.states,43252003274489856000n);
@@ -43,7 +45,7 @@ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 for(let i=0;i<20000;i++)if(uno.sample(random))hits++;
 assert.ok(Math.abs(hits/20000-uno.wildProbability)<.018);
 for(let s=0;s<3;s++){
-  Nexo.state.safe=true;let finished=false;Nexo.battle.begin(s,hp=>{assert.equal(hp,3);finished=true;});
+  Nexo.state.safe=true;let finished=false;Nexo.battle.begin(s,Nexo.battle.MAXHP,0,hp=>{assert.equal(hp,Nexo.battle.MAXHP);finished=true;});
   for(let i=0;i<400;i++)Nexo.battle.tick(1/60);
   assert.ok(finished);
 }
