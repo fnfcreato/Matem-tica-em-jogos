@@ -59,3 +59,6 @@ button.guided:focus-visible,.guided:focus-within{outline:3px double white;outlin
 .sound-panel button{flex:1;font-size:13px;min-height:36px}.sound-panel p{margin:10px 0 0;color:var(--muted);line-height:1.4}
 @media(max-width:700px){.next-tip{padding:6px 9px;font-size:13px}.top-actions{gap:3px}}
 @media(max-width:355px){#present span{display:none}}
+#ans{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:6px 10px;background:#0b0e14;color:#fff;border:2px solid #deded4;font:700 26px var(--mono);text-align:center}
+#ans:focus{outline:3px solid var(--gold)}
+.screen>canvas.dodge{cursor:none;touch-action:none}

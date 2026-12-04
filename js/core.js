@@ -20,7 +20,7 @@ globalThis.Nexo = (() => {
     for (let i = 1; i <= Math.min(k,n-k); i++) product = product * BigInt(n-i+1) / BigInt(i);
     return product;
   }
-  const defaults = {done:0, sector:0, phase:'intro', score:0, tab:0, safe:false, muted:false, volume:75};
+  const defaults = {done:0, sector:0, phase:'hub', score:0, tab:0, safe:false, muted:false, volume:75};
   const phases = ['intro','hub','hook','lesson','demo','battle','summary','final'];
   const key = 'nexo-arcade-jornada-v1';
   function restore() {

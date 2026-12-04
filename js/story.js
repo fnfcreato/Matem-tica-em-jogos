@@ -45,7 +45,7 @@
     }
   ];
   const ctx=$('game').getContext('2d'),presentButton=$('present');
-  let demo=null,interactive=null,question=false,feedback='',afterFeedback=null,present=false,returnBattle=false,review=0,mainAction=null;
+  let demo=null,interactive=null,question=false,feedback='',afterFeedback=null,present=false,returnBattle=false,review=0,mainAction=null,fight=null,asking=null;
   let renderedScene='';
   const current=()=>sectorData[state.sector];
   const tabMax=()=>models[state.sector].tabs.length-1;
@@ -68,7 +68,7 @@
     const bar=$('actions').parentElement,primaryButton=$('actions').querySelector('.primary');
     if(Nexo.battle.active()){
       if(frame.paused)pointTo($('pause'),'Clique em ▶ para iniciar a esquiva.',$('pause').closest('.transport'));
-      else pointTo($('joystick'),'Mova o coração com WASD, as setas do teclado ou os botões abaixo.',$('joystick'));
+      else pointTo(null);
       return;
     }
     if(state.phase==='demo'&&!triedDemo){
@@ -89,7 +89,7 @@
       hook:'Leia a pergunta do guardião e abra a explicação.',
       lesson:'Abra o laboratório para experimentar essa ideia.',
       demo:'Continue explorando ou use o botão destacado para seguir.',
-      battle:feedback?(afterFeedback===launchDodge?'Clique em “Continuar” para começar a esquiva. As setas movem o coração.':'Clique em “Continuar” para voltar ao menu do encontro.'):state.score===current().questions.length?'A barra encheu! Clique em “Poupar” para receber seu cartão.':'Clique em “Resolver” para abrir uma pergunta e ganhar Compreensão.',
+      battle:asking?'Digite o resultado e aperte Enter antes que o tempo acabe.':feedback?'Aguarde um instante ou clique em “Continuar”.':'Clique em “Atacar” e resolva a conta em 5 segundos.',
       summary:'Leia o cartão e use o botão destacado para seguir a jornada.'
     };
     pointTo(primaryButton,hints[state.phase],bar);
@@ -115,11 +115,11 @@
   function chooseDoor(i){
     if(i>state.done){ui.modal('Porta do setor '+(i+1),[names[i]+' guarda o estudo de '+titles[i].toLowerCase()+'.','Conclua '+names[i-1]+' para atravessar esta porta.']);return;}
     if(state.phase==='battle' && Nexo.battle.active()){ui.modal('Turno de esquiva',['A rodada termina em poucos segundos. Depois você pode voltar ao mapa.']);return;}
-    if(i!==state.sector || !['battle','demo'].includes(state.phase))state.score=0;
-    state.sector=i;state.tab=0;returnBattle=false;go('hook');
+    if(i!==state.sector || !['battle','demo'].includes(state.phase)){state.score=0;fight=null;}
+    state.sector=i;state.tab=0;returnBattle=false;go('lesson');
   }
   function go(phase){
-    Nexo.battle.cancel();state.phase=phase;question=false;feedback='';afterFeedback=null;
+    Nexo.battle.cancel();state.phase=phase;question=false;asking=null;feedback='';afterFeedback=null;
     render();persist();
   }
   function primary(label,fn){
@@ -148,7 +148,7 @@
       primary('▶ Iniciar jornada',()=>go('hub'));
     }else if(state.phase==='hub'){
       const i=Math.min(state.done,2);
-      speak('Lume · guia',state.done===3?'As três portas estão acesas. Seu caderno de fórmulas está completo.':'A porta de '+names[i]+' está aberta. Entre para conhecer '+guardians[i]+'.');
+      speak('Lume · guia',state.done===3?'As três portas estão acesas. Seu caderno de fórmulas está completo.':(state.done?'':'Sou Lume! Cada porta guarda um jogo e um guardião. Vença com contas rápidas. ')+'A porta de '+names[i]+' está aberta. Entre para conhecer '+guardians[i]+'.');
       primary(state.done===3?'Abrir arquivo final':'▶ Entrar em '+names[i],()=>state.done===3?go('final'):chooseDoor(i));
       interactive=(kind,x,y)=>{
         if(kind!=='down')return;
@@ -158,7 +158,7 @@
     }else if(state.phase==='hook'){
       speak(guardians[s]+' · guardião',d.hook);primary('Ler explicação',()=>go('lesson'));secondary('Mapa',()=>go('hub'));
     }else if(state.phase==='lesson'){
-      speak(guardians[s],d.lesson);primary('▶ Abrir laboratório',()=>{state.tab=0;go('demo');});secondary('Voltar',()=>go('hook'));
+      speak(guardians[s],d.hook+' '+d.lesson);primary('▶ Abrir laboratório',()=>{state.tab=0;go('demo');});secondary('Mapa',()=>go('hub'));
     }else if(state.phase==='demo'){
       state.tab=Nexo.clamp(state.tab,0,tabMax());
       const model=models[s],work=$('workbench');work.hidden=false;
@@ -167,8 +167,8 @@
       work.append(tabs);demo=model.create(state.tab,work);interactive=demo.pointer;
       speak(guardians[s]+' · laboratório',d.demo[state.tab]);
       const last=state.tab===tabMax();
-      primary(returnBattle?'Voltar à batalha':last?'▶ Encontrar guardião':'Próximo experimento',()=>returnBattle||last?go('battle'):setTab(state.tab+1));
-      if(!returnBattle&&!last)secondary('Ir à batalha',()=>go('battle'));
+      primary(returnBattle?'Voltar à batalha':'⚔ Enfrentar guardião',()=>go('battle'));
+      if(!returnBattle&&!last)secondary('Próximo experimento',()=>setTab(state.tab+1));
     }else if(state.phase==='battle'){
       battleMenu();
     }else if(state.phase==='summary'){
@@ -184,45 +184,71 @@
     paint();syncTransport();guide();
   }
   function setTab(i){state.tab=i;render();persist();}
+  const fresh=()=>{const m=45+state.sector*10;return {mhp:m,ehp:m,hp:Nexo.battle.MAXHP,heals:3,round:0};};
+  // mostra uma mensagem curta e continua sozinho (o botão Continuar pula a espera)
+  function say2(text,next,sec=1.5){
+    feedback=text;afterFeedback=next;
+    Nexo.battle.later(sec,()=>{const n=afterFeedback;feedback='';afterFeedback=null;n?.();});
+    render();
+  }
   function battleMenu(){
-    const d=current(),s=state.sector,q=d.questions[Math.min(state.score,d.questions.length-1)];
-    const meterTitle='Compreensão · '+state.score+' / '+d.questions.length;
+    const B=Nexo.battle,s=state.sector;fight=fight||fresh();
+    const title=guardians[s]+' · PV '+fight.ehp+' / '+fight.mhp;
+    $('hearts').textContent='♥ '+fight.hp+' / '+B.MAXHP;$('hearts').setAttribute('aria-label','HP '+fight.hp+' de '+B.MAXHP);
     if(feedback){
-      panel(meterTitle,[feedback]);speak(guardians[s],'Leve essa ideia para a próxima jogada.');
-      primary('Continuar',()=>{const next=afterFeedback;feedback='';afterFeedback=null;next();});
-      if(present)secondary('Pular batalha',completeSector);return;
-    }
-    if(question){
-      panel(meterTitle,[q[0]],q[1].map((label,i)=>[label,()=>answer(i)]));
-      speak(guardians[s],'Escolha sua resposta. Você pode consultar as fórmulas antes de decidir.');
-      secondary('Fórmulas',()=>formula());secondary('Voltar',()=>{question=false;render();});
+      panel(title,[feedback]);speak(guardians[s],fight.ehp<=0?'Você venceu esta batalha!':'Prepare o mouse!');
+      primary('Continuar',()=>B.skip());
+    }else if(asking){
+      const p=panel((asking.kind==='atk'?'Ataque':'Cura')+' · responda em '+B.TIME+' s',[asking.q.t]);
+      const inp=document.createElement('input'),m=document.createElement('div'),f=document.createElement('i');
+      inp.id='ans';inp.inputMode='numeric';inp.autocomplete='off';inp.setAttribute('aria-label','Sua resposta');
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();B.submit(inp.value);}};
+      f.id='ask-fill';f.style.width='100%';m.className='meter';m.append(f);p.append(inp,m);
+      speak(guardians[s],'Rápido! Digite o resultado e aperte Enter.');
+      primary('Responder',()=>B.submit(inp.value));
+      setTimeout(()=>inp.focus(),0);
     }else{
-      const full=state.score>=d.questions.length;
-      const p=panel(guardians[s]+' · turno de diálogo',[meterTitle]);const m=document.createElement('div');m.className='meter';const fill=document.createElement('i');fill.style.width=(100*state.score/d.questions.length)+'%';m.append(fill);p.append(m);
-      speak(guardians[s],full?'Entendemos um ao outro. Já podemos encerrar este encontro em paz.':'Resolva um desafio para encher a barra de Compreensão. Cada resposta abre um turno de esquiva.');
-      if(!full)primary('Resolver',()=>{question=true;render();});
+      const p=panel(title,['Seu HP: '+fight.hp+' / '+B.MAXHP]),m=document.createElement('div'),f=document.createElement('i');
+      f.style.width=(100*fight.ehp/fight.mhp)+'%';m.className='meter';m.append(f);p.append(m);
+      speak(guardians[s],'Sua vez! Clique em Atacar e acerte a conta em '+B.TIME+' segundos. Quanto mais rápido, mais dano.');
+      primary('Atacar',()=>startAsk('atk'));
+      const heal=button('Curar ('+fight.heals+')',()=>startAsk('heal'),'secondary');
+      heal.disabled=fight.heals<1||fight.hp>=B.MAXHP;$('actions').append(heal);
       secondary('Explorar',()=>{returnBattle=true;go('demo');});secondary('Fórmulas',()=>formula());
-      const spare=button('Poupar',()=>completeSector(),full?'primary':'secondary');spare.disabled=!full;$('actions').append(spare);
-      if(full)mainAction=completeSector;
     }
     if(present)secondary('Pular batalha',completeSector);
   }
-  function answer(i){
-    const q=current().questions[state.score],ok=i===q[2];question=false;
-    Nexo.audio.answer(ok);
-    if(ok)state.score++;
-    feedback=(ok?'Você entendeu! ':'Tente de novo. ')+q[3];
-    afterFeedback=launchDodge;persist();render();
+  function startAsk(kind){
+    asking={kind,q:Nexo.battle.question(state.sector,fight.round)};
+    Nexo.battle.ask(asking.q,resolve);render();
+  }
+  function resolve(ok,left,timeout){
+    const B=Nexo.battle,{kind,q}=asking;asking=null;Nexo.audio.answer(ok);
+    if(!ok){
+      B.pop(timeout?'TEMPO!':'ERROU','#ff657d');
+      return say2((timeout?'Tempo esgotado! ':'Errou! ')+q.t.replace('?',q.a)+(kind==='atk'?' Seu ataque falhou.':' A cura falhou.'),launchDodge);
+    }
+    if(kind==='heal'){
+      const h=Math.min(10,B.MAXHP-fight.hp);fight.hp+=h;fight.heals--;B.pop('+'+h,'#6ee5b2');
+      return say2('Você recuperou '+h+' de HP.',launchDodge);
+    }
+    const crit=left>3.5,d=Math.round((12+left*2.8)*(crit?1.5:1)),won=(fight.ehp=Math.max(0,fight.ehp-d))<=0;
+    B.hit();B.pop('-'+d,crit?'#ffe566':'#ffffff');
+    say2((crit?'CRÍTICO! ':'Acertou! ')+d+' de dano.'+(won?' '+guardians[state.sector]+' foi vencido pela matemática!':''),won?completeSector:launchDodge,won?2.2:1.5);
   }
   function launchDodge(){
-    $('encounter').hidden=true;$('actions').replaceChildren();mainAction=null;
-    if(present)secondary('Pular batalha',completeSector);$('joystick').hidden=false;
-    speak(guardians[state.sector],['Desvie dos blocos verdes. A faixa inteira vai girar um quarto de volta.','A trilha pontilhada anuncia o salto do cavalo. Deixe a casa de destino livre.','Desvie das cartas jogáveis com borda clara. As demais passam por você.'][state.sector]);
-    Nexo.battle.begin(state.sector,hp=>{feedback=hp===0?'Vamos respirar. Sua compreensão continua salva.':'Rodada concluída. Você recuperou o fôlego.';afterFeedback=()=>render();render();});
+    const s=state.sector;$('encounter').hidden=true;$('actions').replaceChildren();mainAction=null;
+    if(present)secondary('Pular batalha',completeSector);
+    speak(guardians[s],['Desvie dos blocos verdes. A faixa inteira vai girar um quarto de volta.','A trilha pontilhada anuncia o salto do cavalo. Deixe a casa de destino livre.','Desvie das cartas jogáveis com borda clara. As demais passam por você.'][s]);
+    Nexo.battle.begin(s,fight.hp,fight.round,hp=>{
+      fight.hp=hp;fight.round++;
+      if(hp>0)return render();
+      fight=fresh();say2('Seu coração se partiu! O guardião recuperou as forças. Tente de novo.',()=>render());
+    });
     paint();guide();
   }
   function completeSector(){
-    state.score=current().questions.length;state.done=Math.max(state.done,state.sector+1);returnBattle=false;
+    fight=null;state.score=current().questions.length;state.done=Math.max(state.done,state.sector+1);returnBattle=false;
     Nexo.audio.chime();go('summary');
   }
   function formula(){const d=current();ui.modal('Fórmulas · '+names[state.sector],[...d.formulas.slice(1),...d.extra]);}
@@ -254,13 +280,13 @@
   function paint(){
     ctx.save();ctx.imageSmoothingEnabled=false;
     if(Nexo.battle.active()){
-      Nexo.battle.draw(ctx);const hp=Nexo.battle.health(),hearts=$('hearts'),display=('♥ '.repeat(hp)+'♡ '.repeat(3-hp)).trim();
-      if(hearts.textContent!==display){hearts.textContent=display;hearts.setAttribute('aria-label','Fôlego '+hp+' de 3');}
+      Nexo.battle.draw(ctx);const hp=Nexo.battle.health(),hearts=$('hearts'),display='♥ '+hp+' / '+Nexo.battle.MAXHP;
+      if(hearts.textContent!==display){hearts.textContent=display;hearts.setAttribute('aria-label','HP '+hp+' de '+Nexo.battle.MAXHP);}
     }
     else if(demo){Nexo.art.lab(ctx,state.sector);demo.draw(ctx);}
     else if(state.phase==='lesson')paintLesson();
     else if(state.phase==='battle'){
-      Nexo.art.lab(ctx,state.sector);Nexo.art.guardian(ctx,state.sector,267,59,106,frame.time);
+      Nexo.art.lab(ctx,state.sector);Nexo.art.guardian(ctx,state.sector,267+Nexo.battle.shake(),59,106,frame.time);Nexo.battle.drawPop(ctx);
     }else if(state.phase==='hook'){
       Nexo.art.lab(ctx,state.sector);Nexo.art.guardian(ctx,state.sector,247,112,146,frame.time);
       ctx.textAlign='center';ctx.font='bold 21px monospace';ctx.fillStyle=Nexo.art.palettes[state.sector][3];ctx.fillText(guardians[state.sector],320,307);
@@ -272,7 +298,7 @@
     switch(state.phase){
       case 'hub':if(state.done){state.sector=state.done-1;go('summary');}else go('intro');break;
       case 'hook':go('hub');break;
-      case 'lesson':go('hook');break;
+      case 'lesson':go('hub');break;
       case 'demo':state.tab>0?setTab(state.tab-1):go('lesson');break;
       case 'battle':go('demo');break;
       case 'summary':go('battle');break;
@@ -363,6 +389,9 @@
 
   Nexo.art.guide($('portrait').getContext('2d'),1,1,2);
   ui.inputs();frame.paused=Nexo.reduced;
-  frame.update=(dt,step)=>{ui.type(dt,step);demo?.tick(dt,step);Nexo.battle.tick(dt);};
-  frame.paint=paint;render();persist();Nexo.start();
+  frame.update=(dt,step)=>{
+    ui.type(dt,step);demo?.tick(dt,step);Nexo.battle.tick(dt);
+    const l=Nexo.battle.left(),f=l!==null&&$('ask-fill');if(f)f.style.width=(100*l/Nexo.battle.TIME)+'%';
+  };
+  frame.paint=paint;if(state.phase==='intro')state.phase='hub';if(state.phase==='hook')state.phase='lesson';render();persist();Nexo.start();
 })();
